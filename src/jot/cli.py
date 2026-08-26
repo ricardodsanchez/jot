@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="cmd")
 
     p_standup = sub.add_parser("standup")
-    p_standup.add_argument("--since", default="yesterday")
+    p_standup.add_argument("--since", default="today")
     p_standup.add_argument("--to", default="md", choices=render.TARGETS)
     p_standup.add_argument("--fresh", action="store_true")
     p_standup.add_argument("--no-copy", action="store_true")
@@ -201,7 +201,7 @@ def cmd_help() -> int:
 
   jot                        open today's note in your editor
   jot "text"                 append a timestamped line to today
-  jot standup [--since yesterday] [--to slack|jira|md] [--fresh]
+  jot standup [--since today] [--to slack|jira|md] [--fresh]
   jot show [date] [--to ...]
   jot ticket PROJ-412        every line mentioning it, derived
   jot sync                   warm the enrichment cache

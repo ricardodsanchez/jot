@@ -56,7 +56,7 @@ uv tool uninstall jot
 ```
 jot                      open today's note in your editor
 jot "text"               append a timestamped line to today
-jot standup --to slack   yesterday's notes, grouped, copied to clipboard
+jot standup --to slack   today's notes, grouped, copied to clipboard
 jot show 2026-08-20
 jot ticket PROJ-412      every line mentioning it, derived on the fly
 jot sync                 warm the enrichment cache
