@@ -50,7 +50,11 @@ def build(cfg: Config, start: dt.date, end: dt.date, fresh: bool = False) -> str
             header += f" ({status}{' , stale' if info.get('stale') else ''})"
         lines.append(header)
         for entry in grouped[key]:
-            lines.append(f"- {entry.text}")
+            text = entry.text
+            if text.upper().startswith(key.upper()):
+                stripped = text[len(key):].lstrip(" :-")
+                text = stripped or text
+            lines.append(f"- {text}")
         lines.append("")
 
     if loose:
