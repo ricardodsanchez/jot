@@ -102,7 +102,35 @@ default_repo = "acme/api"          # makes bare #41 resolve
 exclude_bots = true
 ```
 
-Tokens in `.env`: `JIRA_TOKEN`, `GITHUB_TOKEN`, `CONFLUENCE_TOKEN`.
+### Tokens (`.env`)
+
+Create `$WORKLOG_DIR/.env` (default `~/worklog/.env`). It is a plain
+`KEY=value` file, one per line; the existing shell environment always wins
+over it. Nothing in this file is required — a missing token just disables
+that integration.
+
+```
+JIRA_EMAIL=you@company.com
+JIRA_TOKEN=your-atlassian-api-token
+GITHUB_TOKEN=ghp_your-personal-access-token
+CONFLUENCE_TOKEN=your-atlassian-api-token
+```
+
+- `JIRA_EMAIL` / `JIRA_TOKEN`: Basic auth against Jira Cloud. Create the
+  token at https://id.atlassian.com/manage-profile/security/api-tokens.
+  Used for `jot ticket`-style enrichment and by `jot sync` to populate
+  `jira.project_keys`.
+- `GITHUB_TOKEN`: used for issue/PR lookups, the `jot standup` GitHub
+  activity section, and `jot sync` populating `github.repos`. A
+  fine-grained personal access token scoped to just the repos you touch,
+  with read-only Contents/Issues/Pull requests, is enough — this tool never
+  writes to GitHub.
+- `CONFLUENCE_TOKEN`: pairs with `JIRA_EMAIL` (same Atlassian site, same
+  email, a token generated the same way) to resolve `?pageId=` links to
+  page titles.
+
+Run `jot sync` after adding tokens to warm the cache and, for Jira/GitHub,
+write discovered project keys and repos into `config.toml`.
 
 ## Editor setup
 
@@ -118,11 +146,13 @@ the preview pinned to the side, so the layout restores every morning.
 ## Status
 
 Working: capture, daily files, reference detection, derived ticket views,
-standup, markdown and Slack and Jira renderers.
+standup, markdown and Slack and Jira renderers, Jira issue lookup, GitHub
+issue/PR lookup and activity, Confluence page titles, and `jot sync`
+auto-populating `jira.project_keys` and `github.repos`.
 
-Stubbed at real signatures in `enrich/`: Jira issue lookup, GitHub activity,
-Confluence page titles. Each returns `None` or `[]` when unconfigured, which
-renders the raw token and moves on.
+Every integration above degrades to `None` or `[]` when its token is
+missing or the network call fails — nothing raises, the raw reference just
+renders and the command still succeeds.
 
 Deliberately absent: SQLite index, bidirectional sync, provider abstraction,
 TUI, write back to Jira or Confluence, any editor.
