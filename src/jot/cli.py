@@ -13,7 +13,8 @@ import subprocess
 import sys
 
 from . import enrich, refs, render, standup, store
-from .config import Config, load
+from .config import Config, load, save
+from .enrich import github, jira
 
 SUBCOMMANDS = {"standup", "show", "ticket", "sync", "open", "path", "help"}
 
@@ -141,6 +142,21 @@ def cmd_sync(cfg: Config) -> int:
     print(f"{len(found)} references seen, {len(resolved)} resolved")
     if not resolved and found:
         print("no credentials configured, references will render raw")
+
+    changed = []
+    project_keys = jira.fetch_project_keys(cfg)
+    if project_keys and project_keys != cfg.project_keys:
+        cfg.project_keys = project_keys
+        changed.append(f"jira: {len(project_keys)} project keys")
+
+    repos = github.fetch_repos(cfg)
+    if repos and repos != cfg.github_repos:
+        cfg.github_repos = repos
+        changed.append(f"github: {len(repos)} repos")
+
+    if changed:
+        save(cfg)
+        print("config.toml updated: " + ", ".join(changed))
     return 0
 
 

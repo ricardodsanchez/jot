@@ -66,17 +66,58 @@ def _jira(text: str) -> str:
     return _by_line(text, line)
 
 
+def _copy_windows(text: str) -> bool:
+    """clip.exe reads stdin via the OEM code page, mangling non-ASCII (e.g.
+    "•" becomes "ΓÇó"). Set CF_UNICODETEXT directly instead."""
+    import ctypes
+
+    CF_UNICODETEXT = 13
+    GMEM_MOVEABLE = 0x0002
+    data = text.encode("utf-16-le") + b"\x00\x00"
+
+    kernel32 = ctypes.windll.kernel32
+    user32 = ctypes.windll.user32
+    kernel32.GlobalAlloc.restype = ctypes.c_void_p
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalFree.argtypes = [ctypes.c_void_p]
+    user32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+
+    h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+    if not h_mem:
+        return False
+    p_mem = kernel32.GlobalLock(h_mem)
+    ctypes.memmove(p_mem, data, len(data))
+    kernel32.GlobalUnlock(h_mem)
+
+    if not user32.OpenClipboard(0):
+        kernel32.GlobalFree(h_mem)
+        return False
+    try:
+        user32.EmptyClipboard()
+        if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
+            kernel32.GlobalFree(h_mem)
+            return False
+    finally:
+        user32.CloseClipboard()
+    return True
+
+
 def copy_to_clipboard(text: str) -> bool:
     """Best effort. Returns False rather than failing the command."""
     import shutil
     import subprocess
+    import sys
+
+    if sys.platform == "win32":
+        return _copy_windows(text)
 
     candidates = [
         ["pbcopy"],
         ["wl-copy"],
         ["xclip", "-selection", "clipboard"],
         ["xsel", "--clipboard", "--input"],
-        ["clip.exe"],
     ]
     for cmd in candidates:
         if shutil.which(cmd[0]):

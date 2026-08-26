@@ -74,3 +74,37 @@ def load() -> Config:
     if not cfg.editor:
         cfg.editor = os.environ.get("EDITOR", "code -r")
     return cfg
+
+
+def _toml_str(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _toml_list(values: list[str]) -> str:
+    return "[" + ", ".join(_toml_str(v) for v in values) + "]"
+
+
+def save(cfg: Config) -> None:
+    """Rewrite config.toml from cfg. Only jira/github sections are managed here;
+    round-tripping through tomllib would drop comments, so we regenerate whole."""
+    lines = []
+    if cfg.editor:
+        lines.append(f"editor = {_toml_str(cfg.editor)}")
+    if cfg.cache_ttl_hours:
+        lines.append(f"cache_ttl_hours = {cfg.cache_ttl_hours}")
+    lines.append("")
+    lines.append("[jira]")
+    lines.append(f"project_keys = {_toml_list(cfg.project_keys)}")
+    if cfg.jira_base:
+        lines.append(f"base_url = {_toml_str(cfg.jira_base)}")
+    lines.append("")
+    lines.append("[github]")
+    if cfg.github_user:
+        lines.append(f"username = {_toml_str(cfg.github_user)}")
+    if cfg.github_default_repo:
+        lines.append(f"default_repo = {_toml_str(cfg.github_default_repo)}")
+    lines.append(f"repos = {_toml_list(cfg.github_repos)}")
+    lines.append(f"exclude_bots = {str(cfg.exclude_bots).lower()}")
+
+    cfg.root.mkdir(parents=True, exist_ok=True)
+    cfg.config_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
