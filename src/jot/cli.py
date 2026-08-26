@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -89,8 +90,10 @@ def cmd_capture(cfg: Config, text: str) -> int:
 
 def cmd_open(cfg: Config) -> int:
     path = store.ensure_day(cfg, dt.date.today())
+    parts = shlex.split(cfg.editor)
+    resolved = shutil.which(parts[0]) or parts[0]
     try:
-        subprocess.run([*shlex.split(cfg.editor), str(path)], check=False)
+        subprocess.run([resolved, *parts[1:], str(path)], check=False)
     except OSError as err:
         print(f"could not launch editor ({cfg.editor}): {err}", file=sys.stderr)
         print(path)
