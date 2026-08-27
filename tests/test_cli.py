@@ -1,0 +1,34 @@
+import datetime as dt
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from jot import cli, store
+from jot.config import Config
+
+
+def make_cfg(tmp):
+    return Config(root=tmp, project_keys=["PROJ"], github_default_repo="acme/api")
+
+
+def test_ticket_rejects_empty_key(tmp_path, capsys):
+    cfg = make_cfg(tmp_path)
+    day = dt.date(2026, 8, 24)
+    store.append(cfg, day, "sprint planning", dt.datetime(2026, 8, 24, 9, 0))
+
+    assert cli.cmd_ticket(cfg, "  ") == 2
+    err = capsys.readouterr().err
+    assert "usage:" in err
+
+
+def test_ticket_uses_word_boundaries(tmp_path, capsys):
+    cfg = make_cfg(tmp_path)
+    day = dt.date(2026, 8, 24)
+    store.append(cfg, day, "PROJ-412 rollout", dt.datetime(2026, 8, 24, 9, 0))
+    store.append(cfg, day, "PROJ-41 unrelated", dt.datetime(2026, 8, 24, 9, 1))
+
+    assert cli.cmd_ticket(cfg, "PROJ-41") == 0
+    out = capsys.readouterr().out
+    assert "PROJ-41 unrelated" in out
+    assert "PROJ-412 rollout" not in out

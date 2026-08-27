@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import re
 import shlex
 import shutil
 import subprocess
@@ -113,7 +114,12 @@ def cmd_show(cfg: Config, args) -> int:
 
 def cmd_ticket(cfg: Config, key: str) -> int:
     """Derived view. Ticket files are never stored, only scanned."""
-    key = key.upper()
+    key = key.strip().upper()
+    if not key:
+        print("usage: jot ticket <KEY>", file=sys.stderr)
+        return 2
+
+    pattern = re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
     hits = []
     for path in sorted(cfg.daily_dir.glob("*.md")) if cfg.daily_dir.exists() else []:
         try:
@@ -121,7 +127,7 @@ def cmd_ticket(cfg: Config, key: str) -> int:
         except ValueError:
             continue
         for entry in store.parse_day(cfg, day):
-            if key in entry.text.upper():
+            if pattern.search(entry.text.upper()):
                 hits.append(entry)
 
     if not hits:
