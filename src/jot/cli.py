@@ -77,6 +77,10 @@ def cmd_capture(cfg: Config, text: str) -> int:
         print("nothing to capture", file=sys.stderr)
         return 2
     today = dt.date.today()
+    for entry in store.parse_day(cfg, today):
+        if entry.text == text:
+            print(f"already logged at {entry.time}: {text}", file=sys.stderr)
+            return 1
     line = store.append(cfg, today, text)
     found = refs.find(cfg, text)
     meta = enrich.resolve(cfg, found) if found else {}

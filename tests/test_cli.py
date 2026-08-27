@@ -51,3 +51,16 @@ def test_capture_rejects_blank_text(tmp_path, capsys):
     assert cli.cmd_capture(cfg, "   ") == 2
     assert "nothing to capture" in capsys.readouterr().err
     assert not (cfg.daily_dir).exists()
+
+
+def test_capture_rejects_duplicate_of_todays_entry(tmp_path, capsys):
+    cfg = make_cfg(tmp_path)
+    today = dt.date.today()
+    store.append(cfg, today, "TADA-4300")
+
+    assert cli.cmd_capture(cfg, "TADA-4300") == 1
+    err = capsys.readouterr().err
+    assert "already logged" in err
+
+    entries = store.parse_day(cfg, today)
+    assert len(entries) == 1
