@@ -2,6 +2,8 @@ import datetime as dt
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from jot import cli, store
@@ -32,3 +34,13 @@ def test_ticket_uses_word_boundaries(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "PROJ-41 unrelated" in out
     assert "PROJ-412 rollout" not in out
+
+
+def test_parse_date_rejects_garbage_instead_of_traceback():
+    with pytest.raises(SystemExit, match="invalid date"):
+        cli._parse_date("not-a-date")
+
+
+def test_parse_since_rejects_garbage_instead_of_traceback():
+    with pytest.raises(SystemExit, match="invalid --since"):
+        cli._parse_since("not-a-date", dt.date(2026, 8, 24))

@@ -186,7 +186,10 @@ def _parse_date(value: str) -> dt.date:
         return today
     if value == "yesterday":
         return store.previous_workday(today)
-    return dt.date.fromisoformat(value)
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise SystemExit(f"invalid date: {value!r} (use YYYY-MM-DD, today, or yesterday)")
 
 
 def _parse_since(value: str, today: dt.date) -> dt.date:
@@ -198,7 +201,10 @@ def _parse_since(value: str, today: dt.date) -> dt.date:
         return today - dt.timedelta(days=today.weekday())
     if value.endswith("d") and value[:-1].isdigit():
         return today - dt.timedelta(days=int(value[:-1]))
-    return dt.date.fromisoformat(value)
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise SystemExit(f"invalid --since value: {value!r} (use YYYY-MM-DD, today, yesterday, week, or Nd)")
 
 
 def cmd_help() -> int:
