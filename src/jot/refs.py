@@ -34,6 +34,11 @@ def jira_pattern(cfg: Config) -> re.Pattern[str]:
     return _GENERIC_JIRA
 
 
+def key_pattern(key: str) -> re.Pattern[str]:
+    """Match `key` as a whole token, e.g. so PROJ-41 doesn't match inside PROJ-412."""
+    return re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+
+
 def find(cfg: Config, text: str) -> list[Ref]:
     refs: list[Ref] = []
     seen: set[str] = set()

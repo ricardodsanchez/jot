@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import re
 import shlex
 import shutil
 import subprocess
@@ -123,7 +122,7 @@ def cmd_ticket(cfg: Config, key: str) -> int:
         print("usage: jot ticket <KEY>", file=sys.stderr)
         return 2
 
-    pattern = re.compile(rf"(?<![\w-]){re.escape(key)}(?![\w-])")
+    pattern = refs.key_pattern(key)
     hits = []
     for path in sorted(cfg.daily_dir.glob("*.md")) if cfg.daily_dir.exists() else []:
         try:
@@ -184,16 +183,20 @@ def cmd_standup(cfg: Config, args) -> int:
     return 0
 
 
+def _fromisoformat_or_exit(value: str, hint: str) -> dt.date:
+    try:
+        return dt.date.fromisoformat(value)
+    except ValueError:
+        raise SystemExit(f"invalid date: {value!r} (use YYYY-MM-DD{hint})")
+
+
 def _parse_date(value: str) -> dt.date:
     today = dt.date.today()
     if value in ("today", "t"):
         return today
     if value == "yesterday":
         return store.previous_workday(today)
-    try:
-        return dt.date.fromisoformat(value)
-    except ValueError:
-        raise SystemExit(f"invalid date: {value!r} (use YYYY-MM-DD, today, or yesterday)")
+    return _fromisoformat_or_exit(value, ", today, or yesterday")
 
 
 def _parse_since(value: str, today: dt.date) -> dt.date:
@@ -205,10 +208,7 @@ def _parse_since(value: str, today: dt.date) -> dt.date:
         return today - dt.timedelta(days=today.weekday())
     if value.endswith("d") and value[:-1].isdigit():
         return today - dt.timedelta(days=int(value[:-1]))
-    try:
-        return dt.date.fromisoformat(value)
-    except ValueError:
-        raise SystemExit(f"invalid --since value: {value!r} (use YYYY-MM-DD, today, yesterday, week, or Nd)")
+    return _fromisoformat_or_exit(value, ", today, yesterday, week, or Nd")
 
 
 def cmd_help() -> int:

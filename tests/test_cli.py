@@ -42,7 +42,7 @@ def test_parse_date_rejects_garbage_instead_of_traceback():
 
 
 def test_parse_since_rejects_garbage_instead_of_traceback():
-    with pytest.raises(SystemExit, match="invalid --since"):
+    with pytest.raises(SystemExit, match="invalid date"):
         cli._parse_since("not-a-date", dt.date(2026, 8, 24))
 
 
