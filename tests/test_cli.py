@@ -44,3 +44,10 @@ def test_parse_date_rejects_garbage_instead_of_traceback():
 def test_parse_since_rejects_garbage_instead_of_traceback():
     with pytest.raises(SystemExit, match="invalid --since"):
         cli._parse_since("not-a-date", dt.date(2026, 8, 24))
+
+
+def test_capture_rejects_blank_text(tmp_path, capsys):
+    cfg = make_cfg(tmp_path)
+    assert cli.cmd_capture(cfg, "   ") == 2
+    assert "nothing to capture" in capsys.readouterr().err
+    assert not (cfg.daily_dir).exists()

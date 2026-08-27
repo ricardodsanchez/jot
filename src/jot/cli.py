@@ -73,6 +73,10 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def cmd_capture(cfg: Config, text: str) -> int:
+    text = text.strip()
+    if not text:
+        print("nothing to capture", file=sys.stderr)
+        return 2
     today = dt.date.today()
     line = store.append(cfg, today, text)
     found = refs.find(cfg, text)
